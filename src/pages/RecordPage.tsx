@@ -20,8 +20,8 @@ export default function RecordPage({
   const [currencies, setCurrencies] = useState<string[]>(['TWD']);
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState('');
-  const [showExtras, setShowExtras] = useState(false);
   const [receiptImage, setReceiptImage] = useState<string | undefined>();
+  const [pendingCategory, setPendingCategory] = useState<Category | null>(null);
   const [lastSaved, setLastSaved] = useState<Transaction | null>(null);
   const [lastCategory, setLastCategory] = useState<Category | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -51,7 +51,8 @@ export default function RecordPage({
     setAmount((a) => (a === '0' ? (k === '.' ? '0.' : k) : a + k));
   }
 
-  async function saveWithCategory(cat: Category) {
+  async function confirmSave() {
+    if (!pendingCategory) return;
     const numericAmount = parseFloat(amount);
     if (!numericAmount || numericAmount <= 0) return;
 
@@ -60,7 +61,7 @@ export default function RecordPage({
       type,
       amount: numericAmount,
       currency,
-      categoryId: cat.id,
+      categoryId: pendingCategory.id,
       date,
       note,
       receiptImage,
@@ -70,14 +71,15 @@ export default function RecordPage({
     onSaved();
 
     setLastSaved(t);
-    setLastCategory(cat);
+    setLastCategory(pendingCategory);
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setLastSaved(null), 3000);
 
+    setPendingCategory(null);
     setAmount('');
+    setDate(todayISO());
     setNote('');
     setReceiptImage(undefined);
-    setShowExtras(false);
   }
 
   function onPhotoChosen(e: React.ChangeEvent<HTMLInputElement>) {
@@ -136,74 +138,6 @@ export default function RecordPage({
         {amount || '0'}
       </div>
 
-      <div style={{ padding: '0 16px' }}>
-        <button
-          onClick={() => setShowExtras((s) => !s)}
-          style={{
-            width: '100%',
-            textAlign: 'left',
-            background: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: 10,
-            padding: '8px 12px',
-            color: 'var(--text-secondary)',
-            fontSize: 13,
-          }}
-        >
-          📅 {date} {note ? `・📝 ${note}` : ''} {receiptImage ? '・🧾 已附圖' : ''}{' '}
-          {showExtras ? '▲' : '▼'}
-        </button>
-        {showExtras && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              background: 'var(--surface)',
-              border: '1px solid var(--border)',
-              borderTop: 'none',
-              borderRadius: '0 0 10px 10px',
-              padding: 10,
-            }}
-          >
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              type="text"
-              placeholder="備註"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              style={inputStyle}
-            />
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                style={{ ...inputStyle, flex: 1 }}
-              >
-                🧾 {receiptImage ? '已選擇收據照片' : '附加收據照片'}
-              </button>
-              {receiptImage && (
-                <button onClick={() => setReceiptImage(undefined)} style={{ ...inputStyle, width: 'auto' }}>
-                  ✕
-                </button>
-              )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={onPhotoChosen}
-                style={{ display: 'none' }}
-              />
-            </div>
-          </div>
-        )}
-      </div>
-
       <div
         style={{
           display: 'grid',
@@ -216,7 +150,7 @@ export default function RecordPage({
         {visibleCategories.map((c) => (
           <button
             key={c.id}
-            onClick={() => saveWithCategory(c)}
+            onClick={() => setPendingCategory(c)}
             disabled={!amount || parseFloat(amount) <= 0}
             style={{
               display: 'flex',
@@ -275,6 +209,124 @@ export default function RecordPage({
           </button>
         ))}
       </div>
+
+      {pendingCategory && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'flex-end',
+            zIndex: 10,
+          }}
+          onClick={() => setPendingCategory(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              background: 'var(--surface)',
+              borderRadius: '20px 20px 0 0',
+              padding: 20,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+              <span
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  background: categoryTint(pendingCategory.id),
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 18,
+                }}
+              >
+                {pendingCategory.icon}
+              </span>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>{pendingCategory.name}</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                  {type === 'expense' ? '支出' : '收入'}
+                </div>
+              </div>
+              <div style={{ fontSize: 20, fontWeight: 700 }}>
+                {currencySymbol(currency)}
+                {amount}
+              </div>
+            </div>
+
+            <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>日期</label>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              style={inputStyle}
+            />
+
+            <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>備註</label>
+            <input
+              type="text"
+              placeholder="輸入備註（選填）"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              style={inputStyle}
+            />
+
+            <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>收據照片</label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                style={{ ...inputStyle, flex: 1 }}
+              >
+                🧾 {receiptImage ? '已選擇收據照片' : '附加收據照片'}
+              </button>
+              {receiptImage && (
+                <button onClick={() => setReceiptImage(undefined)} style={{ ...inputStyle, width: 'auto' }}>
+                  ✕
+                </button>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={onPhotoChosen}
+                style={{ display: 'none' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+              <button
+                onClick={() => setPendingCategory(null)}
+                style={{ ...inputStyle, flex: 1, padding: '12px 0', fontSize: 15 }}
+              >
+                取消
+              </button>
+              <button
+                onClick={confirmSave}
+                style={{
+                  ...inputStyle,
+                  flex: 1,
+                  padding: '12px 0',
+                  fontSize: 15,
+                  fontWeight: 700,
+                  background: 'var(--accent)',
+                  color: '#fff',
+                  border: 'none',
+                }}
+              >
+                確認記帳
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {lastSaved && lastCategory && (
         <div
