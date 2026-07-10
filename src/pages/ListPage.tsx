@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Category, Transaction, TransactionType } from '../types';
 import { deleteTransaction, getAllCategories, getAllTransactions, updateTransaction } from '../db';
 import { currencySymbol } from '../utils';
+import { categoryTint } from '../data/categoryTint';
 
 export default function ListPage({
   refreshKey,
@@ -148,7 +149,21 @@ export default function ListPage({
                       textAlign: 'left',
                     }}
                   >
-                    <span style={{ fontSize: 22 }}>{cat?.icon ?? '❓'}</span>
+                    <span
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 20,
+                        background: categoryTint(t.categoryId),
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 18,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {cat?.icon ?? '❓'}
+                    </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14 }}>{cat?.name ?? '未分類'}</div>
                       {t.note && (

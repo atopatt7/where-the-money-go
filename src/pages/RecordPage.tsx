@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useRef } from 'react';
 import type { Category, Transaction, TransactionType } from '../types';
 import { addTransaction, getAllCategories, getSettings } from '../db';
 import { currencySymbol, newId, todayISO } from '../utils';
+import { categoryTint } from '../data/categoryTint';
 
 const KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', '⌫'];
 
@@ -221,16 +222,28 @@ export default function RecordPage({
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: 4,
-              padding: '10px 4px',
-              background: 'var(--surface)',
-              border: '1px solid var(--border)',
-              borderRadius: 12,
+              gap: 6,
+              padding: '4px 4px 6px',
+              background: 'none',
+              border: 'none',
               opacity: !amount || parseFloat(amount) <= 0 ? 0.4 : 1,
             }}
           >
-            <span style={{ fontSize: 24 }}>{c.icon}</span>
-            <span style={{ fontSize: 12 }}>{c.name}</span>
+            <span
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                background: categoryTint(c.id),
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 20,
+              }}
+            >
+              {c.icon}
+            </span>
+            <span style={{ fontSize: 12, color: 'var(--text)' }}>{c.name}</span>
           </button>
         ))}
       </div>

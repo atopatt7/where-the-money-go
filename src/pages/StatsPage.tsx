@@ -130,12 +130,19 @@ export default function StatsPage({ refreshKey }: { refreshKey: number }) {
                       ))}
                     </Pie>
                     <Tooltip
+                      contentStyle={{
+                        background: 'var(--surface)',
+                        border: '1px solid var(--border)',
+                        borderRadius: 8,
+                      }}
+                      labelStyle={{ color: 'var(--text)' }}
+                      itemStyle={{ color: 'var(--text)' }}
                       formatter={(value, name) => [
                         `${currencySymbol(currency)}${Number(value).toLocaleString()}`,
                         String(name),
                       ]}
                     />
-                    <Legend />
+                    <Legend wrapperStyle={{ color: 'var(--text)', fontSize: 12 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -150,9 +157,16 @@ export default function StatsPage({ refreshKey }: { refreshKey: number }) {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={trendData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
+                  <YAxis tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
                   <Tooltip
+                    contentStyle={{
+                      background: 'var(--surface)',
+                      border: '1px solid var(--border)',
+                      borderRadius: 8,
+                    }}
+                    labelStyle={{ color: 'var(--text)' }}
+                    itemStyle={{ color: 'var(--text)' }}
                     formatter={(value) => `${currencySymbol(currency)}${Number(value).toLocaleString()}`}
                   />
                   <Bar dataKey="total" fill="var(--accent)" radius={[4, 4, 0, 0]} />
